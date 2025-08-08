@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Play, Pause, FileText, Monitor, Search, Settings, ChevronDown, ChevronRight } from 'lucide-react';
+import { Code } from 'lucide-react';
 
 interface StreamData {
   id: number;
@@ -52,6 +53,10 @@ const sampleStreamData: StreamData[] = [
 const hexData = `00 23 F0 F4 48 32 36 35 0B 38 00 00 24 20 36 82
 8C AF 12 34 56 78 9A BC DE F0 12 34 56 78 9A BC
 DE F0 23 45 67 89 AB CD EF 01 23 45 67 89 AB CD
+EF 12 34 56 78 9A BC DE F0 12 34 56 78 9A BC DE
+EF 12 34 56 78 9A BC DE F0 12 34 56 78 9A BC DE
+EF 12 34 56 78 9A BC DE F0 12 34 56 78 9A BC DE
+EF 12 34 56 78 9A BC DE F0 12 34 56 78 9A BC DE
 EF 12 34 56 78 9A BC DE F0 12 34 56 78 9A BC DE
 F0 23 45 67 89 AB CD EF 01 23 45 67 89 AB CD EF`;
 
@@ -150,27 +155,52 @@ function App() {
                 {/* Expanded Properties */}
                 {expandedRow === item.id && item.properties && (
                   <div className="bg-gray-850 border-b border-gray-700">
-                    <div className="px-6 py-3">
-                      <div className="flex items-center space-x-2 mb-3">
-                        <FileText size={16} className="text-gray-400" />
-                        <h4 className="font-medium text-white">Properties</h4>
-                      </div>
-                      <div className="bg-gray-800 rounded-lg overflow-hidden">
-                        <div className="bg-gray-750 px-4 py-2 border-b border-gray-700">
-                          <div className="grid grid-cols-3 gap-4 text-xs font-medium text-gray-400 uppercase tracking-wide">
-                            <div>字段名</div>
-                            <div className="text-center">长度</div>
-                            <div className="text-right">值</div>
+                    <div className="px-6 py-3 flex">
+                      {/* Properties Panel */}
+                      <div className="w-1/2 pr-4">
+                        <div className="flex items-center space-x-2 mb-3">
+                          <FileText size={16} className="text-gray-400" />
+                          <h4 className="font-medium text-white">Properties</h4>
+                        </div>
+                        <div className="bg-gray-800 rounded-lg overflow-hidden">
+                          <div className="bg-gray-750 px-4 py-2 border-b border-gray-700">
+                            <div className="grid grid-cols-3 gap-4 text-xs font-medium text-gray-400 uppercase tracking-wide">
+                              <div>字段名</div>
+                              <div className="text-center">长度</div>
+                              <div className="text-right">值</div>
+                            </div>
+                          </div>
+                          <div className="p-4 space-y-1 max-h-64 overflow-y-auto">
+                            {item.properties.map((prop, index) => (
+                              <div key={index} className="grid grid-cols-3 gap-4 py-1 text-sm">
+                                <div className="text-gray-300 truncate">{prop.name}</div>
+                                <div className="text-center text-gray-400">{prop.length}</div>
+                                <div className="text-right text-blue-400 font-mono">{prop.value}</div>
+                              </div>
+                            ))}
                           </div>
                         </div>
-                        <div className="p-4 space-y-1 max-h-64 overflow-y-auto">
-                          {item.properties.map((prop, index) => (
-                            <div key={index} className="grid grid-cols-3 gap-4 py-1 text-sm">
-                              <div className="text-gray-300 truncate">{prop.name}</div>
-                              <div className="text-center text-gray-400">{prop.length}</div>
-                              <div className="text-right text-blue-400 font-mono">{prop.value}</div>
-                            </div>
-                          ))}
+                      </div>
+
+                      {/* Hex View Panel */}
+                      <div className="w-1/2 pl-4">
+                        <div className="flex items-center space-x-2 mb-3">
+                          <FileText size={16} className="text-gray-400" />
+                          <h4 className="font-medium text-white">Hex View</h4>
+                        </div>
+                        <div className="bg-gray-800 rounded-lg overflow-hidden font-mono text-xs p-4">
+                          {hexData.split('\n').map((line, index) => {
+                            const offset = (index * 16).toString(16).toUpperCase().padStart(8, '0');
+                            return (
+                              <div key={index} className="flex space-x-2 mb-1 hover:bg-gray-800 px-2 py-1 rounded">
+                                <div className="text-gray-500 w-20 flex-shrink-0">{offset}:</div>
+                                <div className="text-blue-400 flex-1 min-w-0">{line}</div>
+                                <div className="text-gray-400 w-24 flex-shrink-0">
+                                  {line.replace(/\s/g, '').replace(/[0-9A-F]{2}/g, '.').substring(0, 16)}
+                                </div>
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
                     </div>
@@ -183,7 +213,9 @@ function App() {
 
 
         {/* Right Panel - Hex View Always Visible */}
-        <div className="w-[600px] border-l border-gray-700">
+
+        {/*
+        <div className="w-[600px] border-l border-gray-700 bg-black">
           <div className="p-4 overflow-y-auto h-full">
             <div className="font-mono text-xs leading-relaxed">
               {hexData.split('\n').map((line, index) => {
@@ -201,9 +233,11 @@ function App() {
               </div>
             </div>
           </div>
+        */}
         </div>
 
-      {/* Status Bar */}
+
+        {/* Status Bar */}
       <div className="bg-gray-800 border-t border-gray-700 px-6 py-2">
         <div className="flex items-center justify-between text-xs text-gray-400">
           <div>Ready | Selected: {selectedRow ? `Frame ${selectedRow}` : 'None'}</div>
