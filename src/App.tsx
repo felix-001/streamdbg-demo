@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Play, Pause, FileText, Monitor, Search, Settings, ChevronDown, ChevronRight } from 'lucide-react';
-import { Code } from 'lucide-react';
+import { Play, Pause, FileText, Search, Settings, ChevronDown, ChevronRight } from 'lucide-react';
+import Table from 'rc-table';
 
 interface StreamData {
   id: number;
@@ -72,9 +72,141 @@ function App() {
     }
   };
 
+  const columns = [
+    {
+      title: '序号',
+      dataIndex: 'id',
+      key: 'id',
+      render: (id: number, record: StreamData) => (
+        <div className="flex items-center text-gray-300">
+          {record.properties && (
+            <span className="mr-2">
+              {expandedRow === id ? (
+                <ChevronDown size={14} className="text-gray-400" />
+              ) : (
+                <ChevronRight size={14} className="text-gray-400" />
+              )}
+            </span>
+          )}
+          {id}
+        </div>
+      ),
+    },
+    {
+      title: '偏移',
+      dataIndex: 'offset',
+      key: 'offset',
+      render: (offset: string) => (
+        <div className="font-mono text-blue-400">{offset}</div>
+      ),
+    },
+    {
+      title: '类型',
+      dataIndex: 'type',
+      key: 'type',
+      render: (type: string) => {
+        const colorClass = 
+          type === 'H.265' ? 'text-green-400' :
+          type === 'G.711U' ? 'text-yellow-400' :
+          'text-purple-400';
+        
+        return <div className={`font-medium ${colorClass}`}>{type}</div>;
+      },
+    },
+    {
+      title: '长度',
+      dataIndex: 'length',
+      key: 'length',
+      render: (length: number) => (
+        <div className="text-gray-300">{length}</div>
+      ),
+    },
+    {
+      title: '时间',
+      dataIndex: 'timestamp',
+      key: 'timestamp',
+      render: (timestamp: string) => (
+        <div className="font-mono text-gray-400">{timestamp || '--'}</div>
+      ),
+    },
+    {
+      title: '帧间隔(MS)',
+      dataIndex: 'interval',
+      key: 'interval',
+      render: (interval: number) => (
+        <div className="text-gray-300">{interval}</div>
+      ),
+    },
+    {
+      title: '字段',
+      key: 'properties',
+      render: (_: any, record: StreamData) => (
+        <div className="text-gray-400">{record.properties ? 'Yes' : '-'}</div>
+      ),
+    },
+  ];
+
+  const expandedRowRender = (record: StreamData) => {
+    if (!record.properties) return null;
+
+    return (
+      <div className="bg-gray-850 border-b border-gray-700">
+        <div className="px-6 py-3 flex">
+          {/* Properties Panel */}
+          <div className="w-1/2 pr-4">
+            <div className="flex items-center space-x-2 mb-3">
+              <FileText size={16} className="text-gray-400" />
+              <h4 className="font-medium text-white">Properties</h4>
+            </div>
+            <div className="bg-gray-800 rounded-lg overflow-hidden">
+              <div className="bg-gray-750 px-4 py-2 border-b border-gray-700">
+                <div className="grid grid-cols-3 gap-4 text-xs font-medium text-gray-400 uppercase tracking-wide">
+                  <div>字段名</div>
+                  <div className="text-center">长度</div>
+                  <div className="text-right">值</div>
+                </div>
+              </div>
+              <div className="p-4 space-y-1 max-h-64 overflow-y-auto">
+                {record.properties.map((prop, index) => (
+                  <div key={index} className="grid grid-cols-3 gap-4 py-1 text-sm">
+                    <div className="text-gray-300 truncate">{prop.name}</div>
+                    <div className="text-center text-gray-400">{prop.length}</div>
+                    <div className="text-right text-blue-400 font-mono">{prop.value}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Hex View Panel */}
+          <div className="w-1/2 pl-4">
+            <div className="flex items-center space-x-2 mb-3">
+              <FileText size={16} className="text-gray-400" />
+              <h4 className="font-medium text-white">Hex View</h4>
+            </div>
+            <div className="bg-gray-800 rounded-lg overflow-hidden font-mono text-xs p-4">
+              {hexData.split('\n').map((line, index) => {
+                const offset = (index * 16).toString(16).toUpperCase().padStart(8, '0');
+                return (
+                  <div key={index} className="flex space-x-2 mb-1 hover:bg-gray-800 px-2 py-1 rounded">
+                    <div className="text-gray-500 w-20 flex-shrink-0">{offset}:</div>
+                    <div className="text-blue-400 flex-1 min-w-0">{line}</div>
+                    <div className="text-gray-400 w-24 flex-shrink-0">
+                      {line.replace(/\s/g, '').replace(/[0-9A-F]{2}/g, '.').substring(0, 16)}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="min-h-screen bg-gray-900 text-gray-100">
-      {/* Header */}
+      {/* Header 
       <div className="bg-gray-800 border-b border-gray-700 px-6 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
@@ -99,151 +231,72 @@ function App() {
             Frame: 495 | Size: 2.1 MB | Duration: 24:20:51
           </div>
         </div>
-      </div>
+      </div> */}
 
       <div className="flex h-[calc(100vh-73px)]">
         {/* Main Data Table */}
         <div className="flex-1 flex flex-col">
-          <div className="bg-gray-800 px-6 py-3 border-b border-gray-700">
-            <div className="grid grid-cols-7 gap-4 text-sm font-medium text-gray-300">
-              <div>序号</div>
-              <div>偏移</div>
-              <div>类型</div>
-              <div>长度</div>
-              <div>时间</div>
-              <div>帧间隔(MS)</div>
-              <div>字段</div>
-            </div>
-          </div>
+          {/* <div className="bg-gray-800 px-6 py-3 border-b border-gray-700">
+            <table className="w-full">
+              <thead>
+                <tr>
+                  {columns.map((column) => (
+                    <th
+                      key={column.key}
+                      className="text-left text-sm font-medium text-gray-300 pb-2"
+                    >
+                      {column.title}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+            </table> 
+          </div> */ }
           <div className="flex-1 overflow-y-auto">
-            {sampleStreamData.map((item) => (
-              <React.Fragment
-                key={item.id}
-              >
-                <div
-                  className={`grid grid-cols-7 gap-4 px-6 py-2 text-sm border-b border-gray-800 hover:bg-gray-800 cursor-pointer transition-colors ${
-                    selectedRow === item.id ? 'bg-blue-900/50 border-blue-600' : ''
-                  }`}
-                  onClick={() => handleRowClick(item)}
-                >
-                  <div className="flex items-center text-gray-300">
-                    {item.properties && (
-                      <span className="mr-2">
-                        {expandedRow === item.id ? (
-                          <ChevronDown size={14} className="text-gray-400" />
-                        ) : (
-                          <ChevronRight size={14} className="text-gray-400" />
+            <Table
+              components={{
+                body: {
+                  row: (props: any) => {
+                    const record = props.children[0].props.record;
+                    const isSelected = selectedRow === record.id;
+                    const isExpanded = expandedRow === record.id;
+                    
+                    return (
+                      <>
+                        <tr
+                          {...props}
+                          className={`border-b border-gray-800 hover:bg-gray-800 cursor-pointer transition-colors ${
+                            isSelected ? 'bg-blue-900/50 border-blue-600' : ''
+                          }`}
+                          onClick={() => handleRowClick(record)}
+                        />
+                        {isExpanded && (
+                          <tr>
+                            <td colSpan={columns.length} className="p-0">
+                              {expandedRowRender(record)}
+                            </td>
+                          </tr>
                         )}
-                      </span>
-                    )}
-                    {item.id}
-                  </div>
-                  <div className="font-mono text-blue-400">{item.offset}</div>
-                  <div className={`font-medium ${
-                    item.type === 'H.265' ? 'text-green-400' :
-                    item.type === 'G.711U' ? 'text-yellow-400' :
-                    'text-purple-400'
-                  }`}>
-                    {item.type}
-                  </div>
-                  <div className="text-gray-300">{item.length}</div>
-                  <div className="font-mono text-gray-400">{item.timestamp}</div>
-                  <div className="text-gray-300">{item.interval}</div>
-                  <div className="text-gray-400">-</div>
-                </div>
-
-                {/* Expanded Properties */}
-                {expandedRow === item.id && item.properties && (
-                  <div className="bg-gray-850 border-b border-gray-700">
-                    <div className="px-6 py-3 flex">
-                      {/* Properties Panel */}
-                      <div className="w-1/2 pr-4">
-                        <div className="flex items-center space-x-2 mb-3">
-                          <FileText size={16} className="text-gray-400" />
-                          <h4 className="font-medium text-white">Properties</h4>
-                        </div>
-                        <div className="bg-gray-800 rounded-lg overflow-hidden">
-                          <div className="bg-gray-750 px-4 py-2 border-b border-gray-700">
-                            <div className="grid grid-cols-3 gap-4 text-xs font-medium text-gray-400 uppercase tracking-wide">
-                              <div>字段名</div>
-                              <div className="text-center">长度</div>
-                              <div className="text-right">值</div>
-                            </div>
-                          </div>
-                          <div className="p-4 space-y-1 max-h-64 overflow-y-auto">
-                            {item.properties.map((prop, index) => (
-                              <div key={index} className="grid grid-cols-3 gap-4 py-1 text-sm">
-                                <div className="text-gray-300 truncate">{prop.name}</div>
-                                <div className="text-center text-gray-400">{prop.length}</div>
-                                <div className="text-right text-blue-400 font-mono">{prop.value}</div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Hex View Panel */}
-                      <div className="w-1/2 pl-4">
-                        <div className="flex items-center space-x-2 mb-3">
-                          <FileText size={16} className="text-gray-400" />
-                          <h4 className="font-medium text-white">Hex View</h4>
-                        </div>
-                        <div className="bg-gray-800 rounded-lg overflow-hidden font-mono text-xs p-4">
-                          {hexData.split('\n').map((line, index) => {
-                            const offset = (index * 16).toString(16).toUpperCase().padStart(8, '0');
-                            return (
-                              <div key={index} className="flex space-x-2 mb-1 hover:bg-gray-800 px-2 py-1 rounded">
-                                <div className="text-gray-500 w-20 flex-shrink-0">{offset}:</div>
-                                <div className="text-blue-400 flex-1 min-w-0">{line}</div>
-                                <div className="text-gray-400 w-24 flex-shrink-0">
-                                  {line.replace(/\s/g, '').replace(/[0-9A-F]{2}/g, '.').substring(0, 16)}
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </React.Fragment>
-            ))}
+                      </>
+                    );
+                  },
+                },
+              }}
+              columns={columns}
+              data={sampleStreamData}
+              rowKey="id"
+            />
           </div>
         </div>
+      </div>
 
-
-        {/* Right Panel - Hex View Always Visible */}
-
-        {/*
-        <div className="w-[600px] border-l border-gray-700 bg-black">
-          <div className="p-4 overflow-y-auto h-full">
-            <div className="font-mono text-xs leading-relaxed">
-              {hexData.split('\n').map((line, index) => {
-                const offset = (index * 16).toString(16).toUpperCase().padStart(8, '0');
-                return (
-                  <div key={index} className="flex space-x-2 mb-1 hover:bg-gray-800 px-2 py-1 rounded">
-                    <div className="text-gray-500 w-20 flex-shrink-0">{offset}:</div>
-                      <div className="text-blue-400 flex-1 min-w-0">{line}</div>
-                      <div className="text-gray-400 w-24 flex-shrink-0">
-                        {line.replace(/\s/g, '').replace(/[0-9A-F]{2}/g, '.').substring(0, 16)}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        */}
-        </div>
-
-
-        {/* Status Bar */}
+      {/* Status Bar 
       <div className="bg-gray-800 border-t border-gray-700 px-6 py-2">
         <div className="flex items-center justify-between text-xs text-gray-400">
           <div>Ready | Selected: {selectedRow ? `Frame ${selectedRow}` : 'None'}</div>
           <div>Zoom: 100% | Encoding: UTF-8</div>
         </div>
-      </div>
+      </div> */}
     </div>
   );
 }
